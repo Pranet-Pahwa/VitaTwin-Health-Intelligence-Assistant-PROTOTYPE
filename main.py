@@ -9,7 +9,37 @@ import random
 
 st.set_page_config(page_title="VitaTwin Health Intelligence Assistant", page_icon="🧬", layout="wide")
 
-model = joblib.load("models/advanced_model.pkl")
+
+@st.cache_resource
+def load_model():
+    from sklearn.model_selection import train_test_split
+    from sklearn.ensemble import RandomForestClassifier
+    from pathlib import Path
+
+    dataset = Path(__file__).resolve().parent / "data" / "vitatwin_health_dataset.csv"
+    df = pd.read_csv(dataset)
+
+    X = df.drop("health_risk", axis=1)
+    y = df["health_risk"]
+
+    X_train, _, y_train, _ = train_test_split(
+        X, y, test_size=0.2, random_state=42, stratify=y
+    )
+
+    model = RandomForestClassifier(
+        n_estimators=200, random_state=42
+    )
+    model.fit(X_train, y_train)
+    return model
+
+model = load_model()
+
+st.warning(
+    "Educational prototype using synthetic data. "
+    "Not clinically validated. Do not enter real patient "
+    "information or use outputs for medical decisions."
+)
+
 TIMELINE_FILE = "digital_twin_records/timeline_events.json"
 
 FEATURE_IMPORTANCE = {
